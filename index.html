@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>AR Davetiye Final</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+  <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+
+  <style>
+    /* Sayfa ve Video Yerleşimi */
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+    
+    /* Video ve Sahne Sabitleme */
+    video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: -10; }
+    a-scene { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; }
+
+    /* Buton Tasarımı */
+    #startButton {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.95);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 9999; cursor: pointer;
+    }
+    #btnText {
+      padding: 15px 40px; border: 2px solid white; color: white;
+      border-radius: 30px; font-size: 18px; font-family: sans-serif;
+      text-transform: uppercase; letter-spacing: 1px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div id="startButton">
+  <div id="btnText">DAVETİYEYİ BAŞLAT</div>
+  <p style="color: #aaa; margin-top: 15px; font-family: sans-serif;">(Kamera izni verin)</p>
+</div>
+
+<a-scene
+  mindar-image="imageTargetSrc: targets.mind; filterMinCF: 0.0005; filterBeta: 0.05; missTolerance: 5; autoStart: false; uiLoading: no; uiError: no; uiScanning: no;"
+  vr-mode-ui="enabled: false"
+  device-orientation-permission-ui="enabled: false"
+  renderer="colorManagement: true, physicallyCorrectLights">
+
+  <a-assets>
+    <video 
+      id="inviteVideo" 
+      src="animasyon1.mp4" 
+      preload="auto" 
+      loop 
+      playsinline 
+      webkit-playsinline 
+      crossorigin="anonymous">
+    </video>
+  </a-assets>
+
+  <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+  <a-entity mindar-image-target="targetIndex: 0">
+    <a-video 
+      src="#inviteVideo" 
+      width="1" 
+      height="1.777" 
+      position="0 0 0" 
+      rotation="0 0 0">
+    </a-video>
+  </a-entity>
+
+</a-scene>
+
+<script>
+  const startButton = document.getElementById("startButton");
+  const sceneEl = document.querySelector("a-scene");
+  const video = document.querySelector("#inviteVideo");
+  const target = document.querySelector("[mindar-image-target]");
+
+  startButton.addEventListener("click", async () => {
+    // Butona tıklandığını kullanıcıya göster
+    document.getElementById("btnText").innerText = "AÇILIYOR...";
+    
+    try {
+      await sceneEl.systems["mindar-image-system"].start();
+      
+      // Başarılı olursa butonu kaldır
+      startButton.style.display = "none";
+      
+      // Ses için tetikleme
+      video.play();
+      video.pause();
+      video.currentTime = 0;
+      
+    } catch (error) {
+      console.error(error);
+      alert("Kamera hatası: Lütfen sayfayı yenileyin veya tarayıcı izinlerini kontrol edin.");
+      document.getElementById("btnText").innerText = "TEKRAR DENE";
+    }
+  });
+
+  target.addEventListener("targetFound", () => {
+    console.log("Hedef Bulundu");
+    video.muted = false;
+    video.play();
+  });
+
+  target.addEventListener("targetLost", () => {
+    console.log("Hedef Kayboldu");
+    video.pause();
+    // Video takibi kaybedince başa sarmasın, kaldığı yerden devam etsin diye currentTime'ı ellemiyoruz.
+  });
+</script>
+
+</body>
+</html>
